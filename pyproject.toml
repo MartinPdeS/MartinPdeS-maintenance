@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "martinpdes-maintenance"
-version = "0.2.4"
+version = "0.2.5"
 description = "Shared release preparation and metadata checks for scientific Python projects"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -19,14 +19,11 @@ testing = [
     "pytest-json-report~=1.5",
     "coverage>=7.6,<8",
 ]
-quality = [
-    "mypy>=1.15",
-    "numpydoc>=1.8",
-    "martinpdes-maintenance[testing]",
-    "ruff==0.17.2",
-    "build>=1,<2",
-]
-dev = ["martinpdes-maintenance[testing]", "ruff==0.17.2", "build>=1,<2", "twine>=6,<7"]
+lint = ["flake8==7.4.1", "ruff==0.17.2"]
+packaging = ["build>=1,<2", "wheel", "twine>=6,<7"]
+quality = ["martinpdes-maintenance[lint,packaging,testing]", "mypy>=1.15", "numpydoc>=1.8"]
+dev = ["martinpdes-maintenance[quality]", "pre-commit>=4,<5"]
+benchmarking = ["martinpdes-maintenance[testing]", "pytest-benchmark>=5,<6"]
 
 [project.scripts]
 mps-maintenance = "martinpdes_maintenance.cli:main"

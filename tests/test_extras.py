@@ -16,8 +16,10 @@ def test_shared_tool_extras() -> None:
         "pytest-json-report~=1.5",
         "coverage>=7.6,<8",
     }
-    for extra in ("quality", "dev"):
-        assert "martinpdes-maintenance[testing]" in extras[extra]
-        assert set(extras["testing"]).isdisjoint(extras[extra])
-    assert {"mypy>=1.15", "numpydoc>=1.8", "ruff==0.17.2", "build>=1,<2"} <= set(extras["quality"])
+    assert set(extras["lint"]) == {"flake8==7.4.1", "ruff==0.17.2"}
+    assert set(extras["packaging"]) == {"build>=1,<2", "wheel", "twine>=6,<7"}
+    assert "martinpdes-maintenance[lint,packaging,testing]" in extras["quality"]
+    assert {"mypy>=1.15", "numpydoc>=1.8"} <= set(extras["quality"])
+    assert set(extras["dev"]) == {"martinpdes-maintenance[quality]", "pre-commit>=4,<5"}
+    assert set(extras["benchmarking"]) == {"martinpdes-maintenance[testing]", "pytest-benchmark>=5,<6"}
     assert set(extras["testing"]).isdisjoint(project["dependencies"])
