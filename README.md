@@ -6,7 +6,7 @@ updated by a shared command. Python 3.10+; flat package layout.
 ## Install
 
 ```sh
-python -m pip install "martinpdes-maintenance==0.2.3"
+python -m pip install "martinpdes-maintenance==0.2.4"
 # Development checkout:
 python -m pip install -e ".[dev,testing]"
 ```
@@ -15,14 +15,15 @@ This is a release-development dependency, never a consumer runtime dependency.
 
 ## Shared development tools
 
-The optional `testing` extra supplies pytest and coverage; the `quality` extra
-also supplies mypy, numpydoc, Ruff, and the Python build frontend. Projects can
+The optional `testing` extra supplies pytest, pytest-cov, pytest-json-report,
+and coverage. The `quality` extra includes those tools alongside mypy,
+numpydoc, Ruff, and the Python build frontend. Projects can
 select these extras in their own development dependencies as follows:
 
 ```toml
 [project.optional-dependencies]
-testing = ["martinpdes-maintenance[testing]==0.2.3"]
-dev = ["martinpdes-maintenance[quality]==0.2.3"]
+testing = ["martinpdes-maintenance[testing]==0.2.4"]
+dev = ["martinpdes-maintenance[quality]==0.2.4"]
 ```
 
 These extras install tools;
