@@ -17,3 +17,10 @@ commit the reviewed change, and create a matching annotated tag. Pushing a `v*` 
 workflows used by MartinPdeS-docs. Configure the repository PYPI_API_TOKEN secret
 before publishing. Ordinary branch pushes and pull requests build and test only.
 Before the first publication, confirm distribution-name availability and metadata.
+
+## Releasing the Conda testing metapackage
+
+The recipe reads its dependencies from the `testing` extra in `pyproject.toml`.
+Create and push an annotated version tag without a `v` prefix, such as `0.2.4`,
+to publish the metapackage to the `martinpdes` channel. The workflow requires
+the repository's `ANACONDA_API_TOKEN` secret.

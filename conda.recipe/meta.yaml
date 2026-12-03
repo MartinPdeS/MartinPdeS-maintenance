@@ -1,0 +1,32 @@
+{% set project = load_file_data('../pyproject.toml', from_recipe_dir=True, recipe_dir=RECIPE_DIR)['project'] %}
+
+package:
+  name: martinpdes-maintenance-testing
+  version: "{{ project['version'] }}"
+
+source:
+  path: ..
+
+build:
+  noarch: generic
+  number: 0
+
+requirements:
+  run:
+    - "python {{ project['requires-python'] }}"
+    {% for dependency in project['optional-dependencies']['testing'] %}
+    - "{{ dependency }}"
+    {% endfor %}
+
+test:
+  imports:
+    - coverage
+    - pytest
+    - pytest_cov
+    - pytest_jsonreport
+
+about:
+  home: https://github.com/MartinPdeS/MartinPdeS-maintenance
+  license: MIT
+  license_file: LICENSE
+  summary: Shared Python test tools for the MartinPdeS projects.

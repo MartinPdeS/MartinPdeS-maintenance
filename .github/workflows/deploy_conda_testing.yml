@@ -1,0 +1,49 @@
+name: Publish Conda testing metapackage
+
+on:
+  push:
+    tags: ["[0-9]*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.13"
+      - name: Check release version
+        run: |
+          python - <<'PY'
+          import os
+          import tomllib
+          from pathlib import Path
+
+          version = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
+          if os.environ["GITHUB_REF_NAME"] != version:
+              raise SystemExit(f"Expected tag {version}")
+          PY
+
+  build:
+    needs: release-version
+    uses: MartinPdeS/MPSActions/.github/workflows/build_conda_package.yml@v2
+    with:
+      os: ubuntu-latest
+      python_version: "3.13"
+      package_name: martinpdes-maintenance-testing
+      recipe_path: conda.recipe
+      conda_channels: conda-forge
+      test_command: python -c "import coverage, pytest, pytest_cov, pytest_jsonreport"
+
+  publish:
+    needs: build
+    uses: MartinPdeS/MPSActions/.github/workflows/publish_distributions.yml@v2
+    with:
+      registry: conda
+      artifact_identities: '["conda-package-ubuntu-latest-py3.13"]'
+      package_name: martinpdes-maintenance-testing
+    secrets:
+      ANACONDA_API_TOKEN: ${{ secrets.ANACONDA_API_TOKEN }}
