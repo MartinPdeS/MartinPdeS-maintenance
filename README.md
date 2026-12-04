@@ -6,7 +6,7 @@ updated by a shared command. Python 3.10+; flat package layout.
 ## Install
 
 ```sh
-python -m pip install "martinpdes-maintenance==0.2.5"
+python -m pip install "martinpdes-maintenance"
 # Development checkout:
 python -m pip install -e ".[dev]"
 ```
@@ -23,8 +23,8 @@ The `quality` extra combines linting, type checking, packaging, and testing;
 
 ```toml
 [project.optional-dependencies]
-testing = ["martinpdes-maintenance[testing]==0.2.5"]
-dev = ["martinpdes-maintenance[dev]==0.2.5"]
+testing = ["martinpdes-maintenance[testing]"]
+dev = ["martinpdes-maintenance[dev]"]
 ```
 
 These extras install tools;
