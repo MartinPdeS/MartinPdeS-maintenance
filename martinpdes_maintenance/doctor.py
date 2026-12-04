@@ -8,9 +8,7 @@ from pathlib import Path
 import yaml
 
 SCM = re.compile(r"setuptools[-_.]scm", re.IGNORECASE)
-CLI = re.compile(
-    r"\bmps-maintenance\b|\bpython[\d.]*\s+-m\s+martinpdes_maintenance\.cli\b|\$\(PYTHON\)\s+-m\s+martinpdes_maintenance\.cli\b"
-)
+CLI = re.compile(r"\bmps-maintenance\b|\bpython[\d.]*\s+-m\s+martinpdes_maintenance\.cli\b|\$\(PYTHON\)\s+-m\s+martinpdes_maintenance\.cli\b")
 WRAPPER = re.compile(r"tools/(?:check_release|next_release_version|release_tag)\.py")
 SCRIPT = re.compile(r"(?:\$\(PYTHON\)|\bpython[\d.]*)\s+[\"']?((?:tools|scripts)/[\w./-]+\.py)")
 
@@ -27,10 +25,7 @@ class Finding:
 
 
 def _uses_tool(dependencies: list[str]) -> bool:
-    return any(
-        re.match(r"martinpdes[-_]maintenance(?:\b|\[)", item, re.IGNORECASE)
-        for item in dependencies
-    )
+    return any(re.match(r"martinpdes[-_]maintenance(?:\b|\[)", item, re.IGNORECASE) for item in dependencies)
 
 
 def _installs_tool(command: str, project: dict) -> bool:
@@ -47,9 +42,7 @@ def _installs_tool(command: str, project: dict) -> bool:
             dependencies = list(metadata.get("dependencies", []))
             for extras in re.findall(r"\.\[([^\]]+)\]", line):
                 for extra in extras.split(","):
-                    dependencies.extend(
-                        metadata.get("optional-dependencies", {}).get(extra.strip(), [])
-                    )
+                    dependencies.extend(metadata.get("optional-dependencies", {}).get(extra.strip(), []))
             if _uses_tool(dependencies):
                 return True
     return False
@@ -113,10 +106,7 @@ def inspect_repository(root: Path) -> list[Finding]:
         tool = project.get("tool", {})
         build = project.get("build-system", {})
         extras = metadata.get("optional-dependencies", {}) if isinstance(metadata, dict) else None
-        groups_valid = isinstance(extras, dict) and all(
-            isinstance(deps, list) and all(isinstance(dep, str) for dep in deps)
-            for deps in extras.values()
-        )
+        groups_valid = isinstance(extras, dict) and all(isinstance(deps, list) and all(isinstance(dep, str) for dep in deps) for deps in extras.values())
         if not (
             isinstance(metadata, dict)
             and isinstance(tool, dict)
@@ -124,10 +114,7 @@ def inspect_repository(root: Path) -> list[Finding]:
             and groups_valid
             and isinstance(metadata.get("dependencies", []), list)
             and isinstance(build.get("requires", []), list)
-            and all(
-                isinstance(dep, str)
-                for dep in metadata.get("dependencies", []) + build.get("requires", [])
-            )
+            and all(isinstance(dep, str) for dep in metadata.get("dependencies", []) + build.get("requires", []))
         ):
             add(
                 "error",
@@ -140,11 +127,7 @@ def inspect_repository(root: Path) -> list[Finding]:
     if project is not None:
         metadata = project.get("project", {})
         expected = metadata.get("version")
-        if (
-            not isinstance(expected, str)
-            or TAG.fullmatch("v" + expected) is None
-            or "version" in metadata.get("dynamic", [])
-        ):
+        if not isinstance(expected, str) or TAG.fullmatch("v" + expected) is None or "version" in metadata.get("dynamic", []):
             add(
                 "error",
                 "project-version",
@@ -158,19 +141,10 @@ def inspect_repository(root: Path) -> list[Finding]:
             "build-system.requires": project.get("build-system", {}).get("requires", []),
             "project.dependencies": metadata.get("dependencies", []),
         }
-        groups.update(
-            {
-                f"project.optional-dependencies.{name}": deps
-                for name, deps in metadata.get("optional-dependencies", {}).items()
-            }
-        )
+        groups.update({f"project.optional-dependencies.{name}": deps for name, deps in metadata.get("optional-dependencies", {}).items()})
         scm = [name for name, deps in groups.items() if any(SCM.search(dep) for dep in deps)]
         tool = project.get("tool", {})
-        if (
-            "setuptools_scm" in tool
-            or "setuptools-scm" in tool
-            or "setuptools_scm" in str(tool.get("scikit-build", {}))
-        ):
+        if "setuptools_scm" in tool or "setuptools-scm" in tool or "setuptools_scm" in str(tool.get("scikit-build", {})):
             scm.append("tool configuration")
         if scm:
             add(
@@ -203,9 +177,7 @@ def inspect_repository(root: Path) -> list[Finding]:
                 )
             if "changelog" in config:
                 changelog = (root / config["changelog"]).read_text()
-                if not re.search(
-                    r"^## \[" + re.escape(str(expected)) + r"\]", changelog, re.MULTILINE
-                ):
+                if not re.search(r"^## \[" + re.escape(str(expected)) + r"\]", changelog, re.MULTILINE):
                     add(
                         "error",
                         "changelog-version",
@@ -259,9 +231,7 @@ def inspect_repository(root: Path) -> list[Finding]:
         if text is None:
             continue
         commands(text, path.name, "error")
-        if re.search(r"^(?:release|tag|release-check):", text, re.MULTILINE) and not CLI.search(
-            text
-        ):
+        if re.search(r"^(?:release|tag|release-check):", text, re.MULTILINE) and not CLI.search(text):
             add(
                 "warning",
                 "release-command",
@@ -318,9 +288,7 @@ def inspect_repository(root: Path) -> list[Finding]:
                     # Each release-validation input executes independently of test setup.
                     prefix = "" if key == "release_validation_command" else installation
                     before = re.split(CLI, value, maxsplit=1)[0]
-                    if CLI.search(value) and not _installs_tool(
-                        prefix + "\n" + before, project or {}
-                    ):
+                    if CLI.search(value) and not _installs_tool(prefix + "\n" + before, project or {}):
                         add(
                             "warning",
                             "ci-tool-install",
@@ -335,11 +303,7 @@ def inspect_repository(root: Path) -> list[Finding]:
                 command = step["run"]
                 commands(command, relative, "error")
                 before = re.split(CLI, command, maxsplit=1)[0]
-                if (
-                    CLI.search(command)
-                    and not available
-                    and not _installs_tool(before, project or {})
-                ):
+                if CLI.search(command) and not available and not _installs_tool(before, project or {}):
                     add(
                         "warning",
                         "ci-tool-install",
@@ -356,9 +320,7 @@ def inspect_repository(root: Path) -> list[Finding]:
 def run_doctor(root: Path, *, json_output: bool = False, strict: bool = False) -> int:
     """Print diagnostics and return failure for errors or strict-mode warnings."""
     findings = inspect_repository(root)
-    counts = {
-        level: sum(item.level == level for item in findings) for level in ("ok", "warning", "error")
-    }
+    counts = {level: sum(item.level == level for item in findings) for level in ("ok", "warning", "error")}
     if json_output:
         print(
             json.dumps(
@@ -375,7 +337,5 @@ def run_doctor(root: Path, *, json_output: bool = False, strict: bool = False) -
             print(f"{item.level.upper():7} [{item.code}] {item.path}: {item.message}")
             if item.fix:
                 print(f"        Fix: {item.fix}")
-        print(
-            f"Doctor: {counts['error']} errors, {counts['warning']} warnings, {counts['ok']} checks passed."
-        )
+        print(f"Doctor: {counts['error']} errors, {counts['warning']} warnings, {counts['ok']} checks passed.")
     return int(bool(counts["error"] or (strict and counts["warning"])))

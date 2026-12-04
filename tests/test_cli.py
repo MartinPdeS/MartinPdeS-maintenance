@@ -9,9 +9,7 @@ from martinpdes_maintenance.cli import main
 
 
 def git(root, *args):
-    return subprocess.run(
-        ["git", "-C", str(root), *args], check=True, capture_output=True, text=True
-    ).stdout.strip()
+    return subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True, text=True).stdout.strip()
 
 
 @pytest.fixture
@@ -100,10 +98,7 @@ def test_rejected_operations_do_not_change_head(repo, reason):
 
 def test_literal_project_without_optional_metadata(repo):
     p = repo / "pyproject.toml"
-    p.write_text(
-        '[project]\nname="example"\nversion="1.2.3"\n'
-        '[tool.mps-maintenance]\nversion-file="_version.py"\n'
-    )
+    p.write_text('[project]\nname="example"\nversion="1.2.3"\n[tool.mps-maintenance]\nversion-file="_version.py"\n')
     git(repo, "add", ".")
     git(repo, "commit", "-m", "Minimal configuration")
     assert call(repo, "tag", "v1.2.4") == 0
@@ -145,10 +140,7 @@ def test_changelog_release_and_check(repo):
     p = repo / "pyproject.toml"
     p.write_text(p.read_text() + 'changelog = "CHANGELOG.md"\nrepository = "example/package"\n')
     log = repo / "CHANGELOG.md"
-    log.write_text(
-        "# Changes\n\n## [Unreleased]\n\n- Feature.\n\n"
-        "[Unreleased]: https://github.com/example/package/compare/v1.2.3...HEAD\n"
-    )
+    log.write_text("# Changes\n\n## [Unreleased]\n\n- Feature.\n\n[Unreleased]: https://github.com/example/package/compare/v1.2.3...HEAD\n")
     git(repo, "add", ".")
     git(repo, "commit", "-m", "Changelog fixture")
     assert call(repo, "check") == 1

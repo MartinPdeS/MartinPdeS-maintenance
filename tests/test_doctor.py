@@ -15,15 +15,9 @@ from martinpdes_maintenance.doctor import inspect_repository
 def repo(tmp_path: Path) -> Path:
     """Provide a configured repository without requiring a clean working tree."""
     subprocess.run(["git", "init", str(tmp_path)], check=True, capture_output=True)
-    (tmp_path / "pyproject.toml").write_text(
-        '[project]\nname="example"\nversion="1.2.3"\n'
-        '[project.optional-dependencies]\nrelease=["martinpdes-maintenance==0.2.2"]\n'
-        '[tool.mps-maintenance]\nversion-file="_version.py"\n'
-    )
+    (tmp_path / "pyproject.toml").write_text('[project]\nname="example"\nversion="1.2.3"\n[project.optional-dependencies]\nrelease=["martinpdes-maintenance==0.2.2"]\n[tool.mps-maintenance]\nversion-file="_version.py"\n')
     (tmp_path / "_version.py").write_text('__version__ = version = "1.2.3"\n')
-    (tmp_path / "Makefile").write_text(
-        "release-check:\n\t$(PYTHON) -m martinpdes_maintenance.cli check\n"
-    )
+    (tmp_path / "Makefile").write_text("release-check:\n\t$(PYTHON) -m martinpdes_maintenance.cli check\n")
     return tmp_path
 
 
@@ -46,9 +40,7 @@ def test_healthy_dirty_repository_is_read_only(repo: Path, capsys) -> None:
     assert main(["--root", str(repo), "doctor", "--json"]) == 0
     report = json.loads(capsys.readouterr().out)
     assert report["counts"] == {"ok": 4, "warning": 0, "error": 0}
-    assert before == {
-        str(p.relative_to(repo)): p.read_bytes() for p in repo.rglob("*") if p.is_file()
-    }
+    assert before == {str(p.relative_to(repo)): p.read_bytes() for p in repo.rglob("*") if p.is_file()}
 
 
 def test_multiple_failures_are_reported_with_fixes(repo: Path) -> None:
@@ -69,20 +61,14 @@ def test_multiple_failures_are_reported_with_fixes(repo: Path) -> None:
 def test_scm_dependencies_and_dynamic_versions(repo: Path) -> None:
     """Both build/runtime conventions and explicit versions are checked."""
     p = repo / "pyproject.toml"
-    p.write_text(
-        p.read_text().replace('version="1.2.3"', 'dynamic=["version"]')
-        + '\n[build-system]\nrequires=["setuptools_scm[toml]>=8"]\n'
-    )
+    p.write_text(p.read_text().replace('version="1.2.3"', 'dynamic=["version"]') + '\n[build-system]\nrequires=["setuptools_scm[toml]>=8"]\n')
     assert codes(repo) >= {"project-version", "scm-versioning", "release-configuration"}
 
 
 def test_scm_provider_without_dependency(repo: Path) -> None:
     """An old backend provider is detected even after removing its dependency."""
     p = repo / "pyproject.toml"
-    p.write_text(
-        p.read_text()
-        + '\n[tool.scikit-build]\nmetadata.version.provider="scikit_build_core.metadata.setuptools_scm"\n'
-    )
+    p.write_text(p.read_text() + '\n[tool.scikit-build]\nmetadata.version.provider="scikit_build_core.metadata.setuptools_scm"\n')
     assert "scm-versioning" in codes(repo)
 
 
@@ -108,9 +94,7 @@ def test_missing_configured_file(repo: Path) -> None:
 
 def test_documentation_warning_and_strict_exit(repo: Path, capsys) -> None:
     """Uncertain documentation commands warn by default and fail in strict mode."""
-    (repo / "README.md").write_text(
-        "Run python scripts/missing.py\npython -m sphinx -b html absent /tmp/docs\n"
-    )
+    (repo / "README.md").write_text("Run python scripts/missing.py\npython -m sphinx -b html absent /tmp/docs\n")
     assert codes(repo) >= {"missing-command-file", "missing-docs-source"}
     assert main(["--root", str(repo), "doctor"]) == 0
     capsys.readouterr()
@@ -131,11 +115,7 @@ def test_ci_recognizes_direct_and_extra_installation(repo: Path, install: str) -
     """Both standalone and declared release-extra installs satisfy CI setup."""
     workflow(
         repo,
-        {
-            "check": {
-                "steps": [{"run": install}, {"run": "python -m martinpdes_maintenance.cli doctor"}]
-            }
-        },
+        {"check": {"steps": [{"run": install}, {"run": "python -m martinpdes_maintenance.cli doctor"}]}},
     )
     assert "ci-tool-install" not in codes(repo)
 
@@ -183,9 +163,7 @@ def test_conditional_install_is_not_guaranteed(repo: Path) -> None:
     assert "ci-tool-install" in codes(repo)
 
 
-@pytest.mark.parametrize(
-    "text", ["jobs: [", "jobs: []", "!!python/object/apply:os.system ['touch UNSAFE']"]
-)
+@pytest.mark.parametrize("text", ["jobs: [", "jobs: []", "!!python/object/apply:os.system ['touch UNSAFE']"])
 def test_invalid_or_unsafe_yaml_is_not_executed(repo: Path, text: str) -> None:
     """Safe parsing rejects malformed YAML and Python-specific constructors."""
     workflow(repo, {})
@@ -206,10 +184,7 @@ def test_external_symlink_is_not_read(repo: Path, tmp_path: Path) -> None:
 def test_sphinx_flags_and_make_variables_are_not_paths(repo: Path) -> None:
     """Sphinx flags and unresolved Make variables must not look like directories."""
     (repo / "docs/source").mkdir(parents=True)
-    (repo / "Makefile").write_text(
-        "docs:\n\tpython -m sphinx -b html -W --keep-going docs/source /tmp/docs\n"
-        "other:\n\tpython -m sphinx -b html -W $(DOCS_DIR)/source /tmp/docs\n"
-    )
+    (repo / "Makefile").write_text("docs:\n\tpython -m sphinx -b html -W --keep-going docs/source /tmp/docs\nother:\n\tpython -m sphinx -b html -W $(DOCS_DIR)/source /tmp/docs\n")
     assert "missing-docs-source" not in codes(repo)
 
 

@@ -11,9 +11,7 @@ def project(tmp_path):
     root = tmp_path / "consumer"
     root.mkdir()
     subprocess.run(["git", "init", "-q", str(root)], check=True)
-    (root / "pyproject.toml").write_text(
-        '[project]\nname="ScatterPy"\ndescription="Model light."\n'
-    )
+    (root / "pyproject.toml").write_text('[project]\nname="ScatterPy"\ndescription="Model light."\n')
     (root / "readme.yml").write_text("introduction: Our *model*.\n")
     return root
 
@@ -25,10 +23,7 @@ def test_minimal_generation_and_check(project, monkeypatch):
     assert main(["readme", "--check"]) == 1
     assert not output.exists()
     assert main(["readme"]) == 0
-    expected = (
-        b"ScatterPy\n=========\n\nModel light.\n\nOur *model*.\n\nInstallation\n------------\n\n"
-        b".. code-block:: console\n\n   $ python -m pip install ScatterPy\n"
-    )
+    expected = b"ScatterPy\n=========\n\nModel light.\n\nOur *model*.\n\nInstallation\n------------\n\n.. code-block:: console\n\n   $ python -m pip install ScatterPy\n"
     rendered = output.read_bytes()
     body, definitions = rendered.split(b"\n.. |mps-python| image::", 1)
     title, content = body.split(b".. list-table::", 1)
@@ -195,25 +190,14 @@ def test_conventional_branding(project, filename):
         asset = project / path
         asset.parent.mkdir(parents=True)
         asset.touch()
-    (project / "conda.recipe/meta.yaml").write_text(
-        "package:\n  name: scatter-conda\n  version: {{ version }}\n"
-    )
+    (project / "conda.recipe/meta.yaml").write_text("package:\n  name: scatter-conda\n  version: {{ version }}\n")
     with (project / "pyproject.toml").open("a") as stream:
-        stream.write(
-            'requires-python=">=3.11,<3.15"\n[project.urls]\nRepository="https://github.com/MartinPdeS/other.git"\n'
-            'Documentation="https://docs.example.org/"\n'
-        )
+        stream.write('requires-python=">=3.11,<3.15"\n[project.urls]\nRepository="https://github.com/MartinPdeS/other.git"\nDocumentation="https://docs.example.org/"\n')
     args = ["--root", str(project), "readme"]
     assert main(args) == 0
     output = (project / "README.rst").read_text()
-    assert (
-        ".. image:: https://raw.githubusercontent.com/MartinPdeS/other/HEAD/docs/images/logo.png"
-        in output
-    )
-    assert (
-        "Documentation\n-------------\n\nUse the `ScatterPy documentation <https://docs.example.org/>`__ to work through"
-        in output
-    )
+    assert ".. image:: https://raw.githubusercontent.com/MartinPdeS/other/HEAD/docs/images/logo.png" in output
+    assert "Documentation\n-------------\n\nUse the `ScatterPy documentation <https://docs.example.org/>`__ to work through" in output
     assert ":target: https://docs.example.org/" in output
     assert "   * - Coverage\n     - |mps-coverage|" in output
     assert "|mps-ci|" not in output
@@ -238,10 +222,7 @@ def test_conventional_branding(project, filename):
         stream.write("logo: brand.svg\n")
     assert main(args + ["--check"]) == 1
     assert main(args) == 0
-    assert (
-        "https://raw.githubusercontent.com/MartinPdeS/other/HEAD/brand.svg"
-        in (project / "README.rst").read_text()
-    )
+    assert "https://raw.githubusercontent.com/MartinPdeS/other/HEAD/brand.svg" in (project / "README.rst").read_text()
 
 
 def test_templated_conda_name_is_not_guessed(project):
@@ -262,10 +243,7 @@ def test_custom_documentation_takes_precedence(project):
     with (project / "pyproject.toml").open("a") as stream:
         stream.write('[project.urls]\nDocumentation="https://docs.example.org/"\n')
     with (project / "readme.yml").open("a") as stream:
-        stream.write(
-            "sections:\n  - title: Citation\n    content: Cite us.\n"
-            "  - title: DOCUMENTATION\n    content: Start with the tutorial.\n"
-        )
+        stream.write("sections:\n  - title: Citation\n    content: Cite us.\n  - title: DOCUMENTATION\n    content: Start with the tutorial.\n")
     assert main(["--root", str(project), "readme"]) == 0
     output = (project / "README.rst").read_text()
     assert output.lower().count("\ndocumentation\n-------------\n") == 1
@@ -281,22 +259,13 @@ def test_contact_metadata_and_override(project):
     args = ["--root", str(project), "readme"]
     assert main(args) == 0
     output = project / "README.rst"
-    assert (
-        "For questions, contact `Author <mailto:author@example.org?subject=ScatterPy>`__"
-        in output.read_text()
-    )
+    assert "For questions, contact `Author <mailto:author@example.org?subject=ScatterPy>`__" in output.read_text()
     with metadata.open("a") as stream:
-        stream.write(
-            'maintainers=[{name="The team"}, {email="support@example.org"}]\n'
-            '[project.urls]\nContact="https://example.org/team"\n'
-        )
+        stream.write('maintainers=[{name="The team"}, {email="support@example.org"}]\n[project.urls]\nContact="https://example.org/team"\n')
     assert main(args + ["--check"]) == 1
     assert main(args) == 0
     rendered = output.read_text()
-    assert (
-        "For questions, contact The team or `support@example.org <mailto:support@example.org?subject=ScatterPy>`__"
-        in rendered
-    )
+    assert "For questions, contact The team or `support@example.org <mailto:support@example.org?subject=ScatterPy>`__" in rendered
     assert "https://example.org/team" in rendered and "author@example.org" not in rendered
     with (project / "readme.yml").open("a") as stream:
         stream.write("sections:\n  - title: CONTACT\n    content: Use our issue tracker.\n")
@@ -353,10 +322,7 @@ def test_citation_and_license_from_metadata(project):
     assert main(args) == 0
     assert "https://doi.org/10.5281/zenodo.6789" in output.read_text()
     with (project / "readme.yml").open("a") as stream:
-        stream.write(
-            "sections:\n  - title: Citation\n    content: Cite the paper.\n"
-            "  - title: LICENSE\n    content: Special terms.\n"
-        )
+        stream.write("sections:\n  - title: Citation\n    content: Cite the paper.\n  - title: LICENSE\n    content: Special terms.\n")
     assert main(args) == 0
     text = output.read_text()
     assert "Cite the paper." in text and "Special terms." in text
@@ -367,9 +333,7 @@ def test_zenodo_record_url_and_legacy_license_file(project):
     """Read explicit record and license paths even when their filenames differ."""
     (project / "terms.txt").touch()
     with (project / "pyproject.toml").open("a") as stream:
-        stream.write(
-            'license={file="terms.txt"}\n[project.urls]\nZenodo="https://zenodo.org/records/42"\n'
-        )
+        stream.write('license={file="terms.txt"}\n[project.urls]\nZenodo="https://zenodo.org/records/42"\n')
     assert main(["--root", str(project), "readme"]) == 0
     text = (project / "README.rst").read_text()
     assert "https://doi.org/10.5281/zenodo.42" in text
@@ -433,27 +397,16 @@ def test_github_figure_urls(project):
     with (project / "pyproject.toml").open("a") as stream:
         stream.write('[project.urls]\nRepository="https://github.com/example/fibers"\n')
     with (project / "readme.yml").open("a") as stream:
-        stream.write(
-            "figure: {path: result plot.png}\nquickstart:\n  source: measure.py\n"
-            "  figure: {path: result plot.png}\n"
-        )
+        stream.write("figure: {path: result plot.png}\nquickstart:\n  source: measure.py\n  figure: {path: result plot.png}\n")
     assert main(["--root", str(project), "readme"]) == 0
     output = (project / "README.rst").read_text()
-    assert (
-        output.count(
-            ".. figure:: https://raw.githubusercontent.com/example/fibers/HEAD/result%20plot.png"
-        )
-        == 2
-    )
+    assert output.count(".. figure:: https://raw.githubusercontent.com/example/fibers/HEAD/result%20plot.png") == 2
 
 
 def test_source_only_installation(project):
     """Source-only projects can document their own build without empty badge tables."""
     config = project / "readme.yml"
-    config.write_text(
-        "introduction: Source distribution.\npypi: false\nsections:\n"
-        "  - title: Installation\n    content: Build the extensions in place.\n"
-    )
+    config.write_text("introduction: Source distribution.\npypi: false\nsections:\n  - title: Installation\n    content: Build the extensions in place.\n")
     args = ["--root", str(project), "readme"]
     assert main(args) == 0
     text = (project / "README.rst").read_text()

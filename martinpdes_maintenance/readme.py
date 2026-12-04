@@ -53,9 +53,7 @@ def _file(*, root, value, field):
 
 def _conda_package(*, root: Path, repository: str | None) -> str | None:
     """Read a literal package name without evaluating Jinja in a consumer recipe."""
-    recipe = next(
-        (path for path in ("conda.recipe/meta.yaml", "meta.yaml") if (root / path).is_file()), None
-    )
+    recipe = next((path for path in ("conda.recipe/meta.yaml", "meta.yaml") if (root / path).is_file()), None)
     if not repository or not repository.lower().startswith("martinpdes/") or recipe is None:
         return None
     source = _file(root=root, value=recipe, field="Conda recipe").read_text(encoding="utf-8")
@@ -83,16 +81,8 @@ def _contacts(*, project: dict) -> list[dict]:
             location = f"[project].{field}[{index}]"
             if not isinstance(entry, dict) or not ("name" in entry or "email" in entry):
                 raise ReadmeError(f"{location} requires a name or email")
-            name = (
-                _text(value=entry["name"], field=f"{location}.name", single_line=True)
-                if "name" in entry
-                else ""
-            )
-            email = (
-                _text(value=entry["email"], field=f"{location}.email", single_line=True)
-                if "email" in entry
-                else ""
-            )
+            name = _text(value=entry["name"], field=f"{location}.name", single_line=True) if "name" in entry else ""
+            email = _text(value=entry["email"], field=f"{location}.email", single_line=True) if "email" in entry else ""
             # Names and addresses are plain metadata inserted into RST inline markup.
             label = re.sub(r"([\\`*_<>|])", r"\\\1", name or email)
             contacts.append({"label": label, "address": quote(email, safe="@+")})
@@ -135,11 +125,7 @@ def _figure(*, root: Path, value, field: str) -> dict:
     """Validate a repository image path and optional reStructuredText caption."""
     settings = _mapping(value=value, field=field, allowed={"path", "caption"})
     _file(root=root, value=settings.get("path"), field=f"{field}.path")
-    caption = (
-        _text(value=settings["caption"], field=f"{field}.caption")
-        if "caption" in settings
-        else None
-    )
+    caption = _text(value=settings["caption"], field=f"{field}.caption") if "caption" in settings else None
     return {"path": Path(settings["path"]).as_posix(), "caption": caption}
 
 
@@ -202,11 +188,7 @@ def update_readme(*, root: Path, check: bool) -> None:
     if "logo" in config:
         logo = _text(value=config["logo"], field="logo", single_line=True)
     else:
-        candidates = [f"{name}/assets/logo/logo_light.svg"] + [
-            f"{folder}/logo.{extension}"
-            for folder in ("docs/images", "docs/source/_static")
-            for extension in ("svg", "png")
-        ]
+        candidates = [f"{name}/assets/logo/logo_light.svg"] + [f"{folder}/logo.{extension}" for folder in ("docs/images", "docs/source/_static") for extension in ("svg", "png")]
         logo = next((path for path in candidates if (root / path).is_file()), None)
     if logo:
         _file(root=root, value=logo, field="logo")
@@ -227,14 +209,10 @@ def update_readme(*, root: Path, check: bool) -> None:
             repository = match[1]
             break
     documentation = urls.get("documentation")
-    if documentation is not None and (
-        not isinstance(documentation, str) or not re.fullmatch(r"https?://[^\s<>`]+", documentation)
-    ):
+    if documentation is not None and (not isinstance(documentation, str) or not re.fullmatch(r"https?://[^\s<>`]+", documentation)):
         raise ReadmeError("[project.urls].Documentation must be an HTTP(S) URL")
     contact_url = urls.get("contact")
-    if contact_url is not None and (
-        not isinstance(contact_url, str) or not re.fullmatch(r"https?://[^\s<>`]+", contact_url)
-    ):
+    if contact_url is not None and (not isinstance(contact_url, str) or not re.fullmatch(r"https?://[^\s<>`]+", contact_url)):
         raise ReadmeError("[project.urls].Contact must be an HTTP(S) URL")
     workflows = root / ".github" / "workflows"
     test_workflow = next(
@@ -255,9 +233,7 @@ def update_readme(*, root: Path, check: bool) -> None:
     coverage = bool(repository and (workflows / "deploy_coverage.yml").is_file())
     python_requirement = project.get("requires-python")
     if python_requirement is not None:
-        python_requirement = _text(
-            value=python_requirement, field="[project].requires-python", single_line=True
-        )
+        python_requirement = _text(value=python_requirement, field="[project].requires-python", single_line=True)
 
     demo = None
     if "demo" in config:
@@ -266,9 +242,7 @@ def update_readme(*, root: Path, check: bool) -> None:
         if url.scheme not in {"http", "https"} or not url.hostname or re.search(r"[\s<>`]", demo):
             raise ReadmeError("demo must be an HTTP(S) URL")
 
-    figure = (
-        _figure(root=root, value=config["figure"], field="figure") if "figure" in config else None
-    )
+    figure = _figure(root=root, value=config["figure"], field="figure") if "figure" in config else None
 
     quickstart = None
     if "quickstart" in config:
@@ -296,12 +270,8 @@ def update_readme(*, root: Path, check: bool) -> None:
                 field="quickstart.title",
                 single_line=True,
             ),
-            "description": _text(value=settings["description"], field="quickstart.description")
-            if "description" in settings
-            else None,
-            "figure": _figure(root=root, value=settings["figure"], field="quickstart.figure")
-            if "figure" in settings
-            else None,
+            "description": _text(value=settings["description"], field="quickstart.description") if "description" in settings else None,
+            "figure": _figure(root=root, value=settings["figure"], field="quickstart.figure") if "figure" in settings else None,
         }
 
     sections = config.get("sections", [])
@@ -316,11 +286,7 @@ def update_readme(*, root: Path, check: bool) -> None:
         extra_sections.append({"title": title, "content": content})
 
     section_titles = {section["title"].strip().casefold() for section in extra_sections}
-    license_note = (
-        _text(value=config["license_note"], field="license_note")
-        if "license_note" in config
-        else None
-    )
+    license_note = _text(value=config["license_note"], field="license_note") if "license_note" in config else None
     license_label = None
     license_file = None
     if "license" not in section_titles:
@@ -350,9 +316,7 @@ def update_readme(*, root: Path, check: bool) -> None:
                 break
 
     template = files(__package__).joinpath("readme.rst.j2").read_text(encoding="utf-8")
-    environment = Environment(
-        trim_blocks=True, undefined=StrictUndefined, keep_trailing_newline=True
-    )
+    environment = Environment(trim_blocks=True, undefined=StrictUndefined, keep_trailing_newline=True)
     rendered = (
         environment.from_string(template)
         .render(
@@ -362,9 +326,7 @@ def update_readme(*, root: Path, check: bool) -> None:
             documentation=documentation,
             section_titles=section_titles,
             contributing_guide=contributing_guide,
-            zenodo_doi=_zenodo_doi(root=root, urls=urls)
-            if "citation" not in section_titles
-            else None,
+            zenodo_doi=_zenodo_doi(root=root, urls=urls) if "citation" not in section_titles else None,
             license_label=license_label,
             license_file=license_file,
             license_note=license_note,

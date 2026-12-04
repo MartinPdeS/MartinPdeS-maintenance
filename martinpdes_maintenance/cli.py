@@ -19,9 +19,7 @@ TAG = re.compile(r"v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)")
 
 def git(root, *args):
     """Run Git in the explicit repository and return its output."""
-    return subprocess.run(
-        ["git", "-C", str(root), *args], check=True, capture_output=True, text=True
-    ).stdout.strip()
+    return subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True, text=True).stdout.strip()
 
 
 def load(root):
@@ -57,9 +55,7 @@ def load(root):
     metadata = project["project"]
     if "version" in metadata.get("dynamic", []) or "version" not in metadata:
         raise ValueError("Declare an explicit [project].version; dynamic versioning is unsupported")
-    if "changelog" in config and not re.fullmatch(
-        r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", config.get("repository", "")
-    ):
+    if "changelog" in config and not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", config.get("repository", "")):
         raise ValueError("changelog requires repository = 'owner/name'")
     return project, config
 
@@ -122,9 +118,7 @@ def plan(root, config, version, release_date):
         updates[path] = json.dumps(data, indent=2) + "\n"
     if "changelog" in config:
         path = config["changelog"]
-        updates[path] = update_changelog(
-            (root / path).read_text(), version, release_date, config["repository"]
-        )
+        updates[path] = update_changelog((root / path).read_text(), version, release_date, config["repository"])
     return updates
 
 
@@ -141,10 +135,7 @@ def update_changelog(text, version, release_date, repository):
     return replace(
         text,
         r"^\[Unreleased\]:.*$",
-        lambda m: (
-            f"[Unreleased]: {base}/compare/v{version}...HEAD\n"
-            f"[{version}]: {base}/releases/tag/v{version}"
-        ),
+        lambda m: f"[Unreleased]: {base}/compare/v{version}...HEAD\n[{version}]: {base}/releases/tag/v{version}",
     )
 
 
@@ -154,9 +145,7 @@ def main(argv=None):
     parser.add_argument("--root", type=Path, default=Path.cwd())
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("next").add_argument("kind", choices=["major", "minor", "patch"])
-    doctor = commands.add_parser(
-        "doctor", help="Inspect repository maintenance conventions without changes"
-    )
+    doctor = commands.add_parser("doctor", help="Inspect repository maintenance conventions without changes")
     doctor.add_argument("--json", action="store_true", dest="json_output")
     doctor.add_argument("--strict", action="store_true", help="Treat warnings as failures")
     readme = commands.add_parser("readme", help="Generate README.rst from readme.yml")
@@ -182,11 +171,7 @@ def main(argv=None):
 
             return run_doctor(root, json_output=args.json_output, strict=args.strict)
         if args.command == "next":
-            tags = [
-                tuple(map(int, m.groups()))
-                for t in git(root, "tag", "--list").splitlines()
-                if (m := TAG.fullmatch(t))
-            ]
+            tags = [tuple(map(int, m.groups())) for t in git(root, "tag", "--list").splitlines() if (m := TAG.fullmatch(t))]
             if not tags:
                 project = tomllib.loads((root / "pyproject.toml").read_text())["project"]
                 match = TAG.fullmatch("v" + project["version"])
@@ -202,9 +187,7 @@ def main(argv=None):
         _, config = load(root)
         if args.command == "check":
             declared = versions(root, config)
-            expected = (
-                args.version or declared.get("pyproject.toml") or declared[config["version-file"]]
-            ).removeprefix("v")
+            expected = (args.version or declared.get("pyproject.toml") or declared[config["version-file"]]).removeprefix("v")
             for path, value in declared.items():
                 print(f"{'OK' if value == expected else 'MISMATCH'} {path}: {value}")
             failed = False
