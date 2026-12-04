@@ -31,6 +31,23 @@ These extras install tools;
 projects keep their own tool configuration and any additional test dependencies.
 The base maintenance package stays lightweight for release operations.
 
+### Grouped pytest output
+
+When the maintenance package is installed in the pytest environment, pytest
+loads the reporter automatically. Run `pytest` to see test names grouped by
+directory.
+
+```text
+physics:
+    test_propagation.py::test_relative_phase[laboratory-frame]  PASSED
+    test_propagation.py::test_relative_phase[rotating-frame]  PASSED
+```
+
+Use `pytest -q` for compact output or `pytest -p no:mps-grouped` for pytest's
+standard reporter. Explicit pytest settings for test-case verbosity and
+console progress style take precedence. Projects with their own grouped
+reporter can remove the local hook after updating their maintenance dependency.
+
 ## Configuration
 
 Declare a static `[project].version` and add a configuration table:

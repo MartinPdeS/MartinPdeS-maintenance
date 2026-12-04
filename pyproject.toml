@@ -28,6 +28,9 @@ benchmarking = ["martinpdes-maintenance[testing]", "pytest-benchmark>=5,<6"]
 [project.scripts]
 mps-maintenance = "martinpdes_maintenance.cli:main"
 
+[project.entry-points.pytest11]
+mps-grouped = "martinpdes_maintenance.pytest_report"
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["martinpdes_maintenance", "martinpdes_maintenance.*"]
