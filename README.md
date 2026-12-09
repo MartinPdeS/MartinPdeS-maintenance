@@ -134,9 +134,14 @@ For source-only projects, set `pypi: false` to omit PyPI badges and the PyPI ins
 Set `conda: false` for a recipe that has not been published to the channel.
 A custom Installation section can supply project-specific build instructions.
 
-The header uses the distribution name for the Python versions, PyPI release and
-monthly download badges. All generated badges appear in a two-column Badge/Status
-table beneath the logo, with related test, PyPI, and Conda badges grouped by row. Logo discovery tries `<project name>/assets/logo/logo_light.svg`,
+Graphite labels anchor each button. Blue values identify PyPI and forest green values identify Conda.
+Python support and coverage use slate.
+Workflow buttons use the status color supplied by Shields. The header shows documentation and Python support.
+Installation groups the available registries into adjacent rows of version, downloads,
+and latest release. PyPI shows monthly downloads and Conda shows total downloads.
+Test and coverage buttons appear under Contributing, or under Project checks
+when the project has no contributing section. Citation holds the DOI button.
+Logo discovery tries `<project name>/assets/logo/logo_light.svg`,
 then `logo.svg` and `logo.png` in `docs/images` and `docs/source/_static`, in
 that order. Set `logo: path/to/brand.svg` to override discovery. The optional
 `figure` remains available for a scientific illustration.
@@ -179,7 +184,7 @@ clone and editable-install commands. Keep deployment details in project-owned se
 
 Only `introduction` is required. Prose fields accept reStructuredText, including
 multiple paragraphs in YAML literal blocks (`|`). Use an HTTP(S) URL for
-`demo` to add a launch badge in the first row of the table. A figure requires a `path` and can include a `caption`. Figure and
+`demo` to add a launch button in the header. A figure requires a `path` and can include a `caption`. Figure and
 quick-start paths are relative to the repository root and must resolve to files
 inside it. The generator embeds the Python example as source without running it.
 To show an example and its result together, use the mapping form of `quickstart`.

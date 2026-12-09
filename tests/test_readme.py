@@ -23,14 +23,16 @@ def test_minimal_generation_and_check(project, monkeypatch):
     assert main(["readme", "--check"]) == 1
     assert not output.exists()
     assert main(["readme"]) == 0
-    expected = b"ScatterPy\n=========\n\nModel light.\n\nOur *model*.\n\nInstallation\n------------\n\n.. code-block:: console\n\n   $ python -m pip install ScatterPy\n"
+    expected = b"ScatterPy\n=========\n\nModel light.\n\n|mps-python|\n\nOur *model*.\n\nInstallation\n------------\n\n|mps-pypi| |mps-downloads| |mps-pypi-release|\n\n.. code-block:: console\n\n   $ python -m pip install ScatterPy\n"
     rendered = output.read_bytes()
     body, definitions = rendered.split(b"\n.. |mps-python| image::", 1)
-    title, content = body.split(b".. list-table::", 1)
-    assert title + content.split(b"|mps-downloads|\n\n", 1)[1] == expected
+    assert body == expected
     assert b"|mps-demo|" not in rendered
     assert b"https://img.shields.io/pypi/pyversions/scatterpy.svg" in definitions
     assert b"https://img.shields.io/pypi/dm/scatterpy.svg" in definitions
+    for badge, accent in (("pypi/v/", "23679C"), ("pypi/dm/", "23679C")):
+        image = next(line for line in rendered.decode().splitlines() if badge in line)
+        assert "labelColor=282D35" in image and f"&color={accent}" in image
     modified = output.stat().st_mtime_ns
     assert main(["readme", "--check"]) == 0
     assert output.stat().st_mtime_ns == modified
@@ -73,21 +75,9 @@ sections:
         == """ScatterPy
 =========
 
-.. list-table::
-   :width: 100%
-   :widths: 35 65
-   :header-rows: 1
-
-   * - Badge
-     - Status
-   * - Web app
-     - |mps-demo|
-   * - Python versions
-     - |mps-python|
-   * - PyPI
-     - |mps-pypi| |mps-downloads|
-
 Model light.
+
+|mps-demo| |mps-python|
 
 A *model*.
 
@@ -101,6 +91,8 @@ Two paragraphs.
 
 Installation
 ------------
+
+|mps-pypi| |mps-downloads| |mps-pypi-release|
 
 .. code-block:: console
 
@@ -199,20 +191,25 @@ def test_conventional_branding(project, filename):
     assert ".. image:: https://raw.githubusercontent.com/MartinPdeS/other/HEAD/docs/images/logo.png" in output
     assert "Documentation\n-------------\n\nUse the `ScatterPy documentation <https://docs.example.org/>`__ to work through" in output
     assert ":target: https://docs.example.org/" in output
-    assert "   * - Coverage\n     - |mps-coverage|" in output
+    assert "Project checks\n--------------\n\n|mps-coverage|" in output
     assert "|mps-ci|" not in output
     workflow = project / ".github/workflows" / filename
     workflow.touch()
     assert main(args) == 0
     output = (project / "README.rst").read_text()
-    assert "   * - Tests\n     - |mps-ci| |mps-coverage|" in output
+    assert "Project checks\n--------------\n\n|mps-ci| |mps-coverage|" in output
+    workflow_button = next(line for line in output.splitlines() if line.startswith(".. |mps-ci| image::"))
+    assert "labelColor=282D35" in workflow_button and "&color=" not in workflow_button
     assert f":target: https://github.com/MartinPdeS/other/actions/workflows/{filename}" in output
     (workflow.parent / "deploy_coverage.yml").unlink()
     assert main(args) == 0
     output = (project / "README.rst").read_text()
-    assert "   * - Tests\n     - |mps-ci|\n" in output and "|mps-coverage|" not in output
-    assert "|mps-conda| |mps-conda-downloads| |mps-conda-release|" in output
-    assert "https://anaconda.org/martinpdes/scatter-conda/badges/version.svg" in output
+    assert "Project checks\n--------------\n\n|mps-ci|\n" in output and "|mps-coverage|" not in output
+    assert "|mps-pypi| |mps-downloads| |mps-pypi-release|\n\n|mps-conda| |mps-conda-downloads| |mps-conda-release|" in output
+    assert "https://img.shields.io/conda/vn/martinpdes/scatter-conda" in output
+    for line in output.splitlines():
+        if line.startswith(".. |mps-conda"):
+            assert "&color=286A50" in line
     assert "Requires Python ``>=3.11,<3.15``" in output
     assert "$ conda install -c martinpdes scatter-conda" in output
     assert "$ git clone https://github.com/MartinPdeS/other.git\n   $ cd other\n" in output
@@ -310,8 +307,8 @@ def test_citation_and_license_from_metadata(project):
     output = project / "README.rst"
     assert main(args) == 0
     text = output.read_text()
-    assert "   * - Zenodo DOI\n     - |mps-zenodo|" in text
-    assert text.count("https://zenodo.org/badge/DOI/10.5281/zenodo.12345.svg") == 1
+    assert "Citation\n--------\n\n|mps-zenodo|" in text
+    assert text.count("https://img.shields.io/badge/DOI-10.5281%2Fzenodo.12345-282D35") == 1
     assert "licensed under `MIT OR Apache-2.0 <LICENSE>`__." in text
     assert "Contact us about support." in text
     (project / "CITATION.cff").write_text("doi: 10.1364/EXAMPLE.12345\n")

@@ -16,46 +16,15 @@
    :width: 100%
 
 {% endif %}
-{% if pypi or documentation or demo or test_workflow or coverage or conda or zenodo_doi %}
-.. list-table::
-   :width: 100%
-   :widths: 35 65
-   :header-rows: 1
-
-   * - Badge
-     - Status
-{% if demo %}
-   * - Web app
-     - |mps-demo|
-{% endif %}
-{% if pypi %}
-   * - Python versions
-     - |mps-python|
-{% endif %}
-{% if documentation %}
-   * - Documentation
-     - |mps-docs|
-{% endif %}
-{% if test_workflow or coverage %}
-   * - {{ "Tests" if test_workflow else "Coverage" }}
-     - {{ ["|mps-ci|" if test_workflow else "", "|mps-coverage|" if coverage else ""]|select|join(" ") }}
-{% endif %}
-{% if pypi %}
-   * - PyPI
-     - |mps-pypi| |mps-downloads|
-{% endif %}
-{% if conda %}
-   * - Conda
-     - |mps-conda| |mps-conda-downloads| |mps-conda-release|
-{% endif %}
-{% if zenodo_doi %}
-   * - Zenodo DOI
-     - |mps-zenodo|
-{% endif %}
-
-{% endif %}
 {{ description }}
 
+{% set primary = ["|mps-demo|" if demo else "", "|mps-docs|" if documentation else "", "|mps-python|" if pypi else ""]|select|join(" ") %}
+{% set installation = ["|mps-pypi| |mps-downloads| |mps-pypi-release|" if pypi else "", "|mps-conda| |mps-conda-downloads| |mps-conda-release|" if conda else ""]|select|join("\n\n") %}
+{% set checks = ["|mps-ci|" if test_workflow else "", "|mps-coverage|" if coverage else ""]|select|join(" ") %}
+{% if primary %}
+{{ primary }}
+
+{% endif %}
 {{ introduction }}
 {% if figure %}
 
@@ -65,6 +34,10 @@
 {% if "installation" not in section_titles %}
 Installation
 ------------
+{% if installation %}
+
+{{ installation }}
+{% endif %}
 {% if python_requirement %}
 
 Requires Python ``{{ python_requirement }}``.
@@ -124,12 +97,21 @@ examples and look up the inputs and return values of individual functions.
 {{ section.title }}
 {{ "-" * section.title|length }}
 
+{% if section.title.strip().lower() == "installation" and installation %}
+{{ installation }}
+
+{% elif section.title.strip().lower() == "contributing" and checks %}
+{{ checks }}
+
+{% endif %}
 {{ section.content }}
 {% endfor %}
 {% if zenodo_doi %}
 
 Citation
 --------
+
+|mps-zenodo|
 
 Cite {{ name }} using DOI `{{ zenodo_doi }} <https://doi.org/{{ zenodo_doi }}>`__.
 The Zenodo record provides the citation in BibTeX and other formats.
@@ -139,8 +121,19 @@ The Zenodo record provides the citation in BibTeX and other formats.
 Contributing
 ------------
 
+{% if checks %}
+{{ checks }}
+
+{% endif %}
 Bug reports, worked examples, and documentation corrections are welcome.
 To set up a development checkout and run the tests, follow the `contributing guide <{{ "https://github.com/" ~ repository ~ "/blob/HEAD/" if repository else "" }}{{ contributing_guide }}>`__.
+{% endif %}
+{% if checks and not contributing_guide and "contributing" not in section_titles %}
+
+Project checks
+--------------
+
+{{ checks }}
 {% endif %}
 {% if (contacts or contact_url) and "contact" not in section_titles %}
 
@@ -181,60 +174,53 @@ See the `{{ name }} license <{{ license_url }}>`__ for terms of use.
 {% endif %}
 
 {% endif %}
+{% macro button(id, path, label, icon, alt, target, tone="505E70") -%}
+.. |mps-{{ id }}| image:: https://img.shields.io/{{ path }}{{ "&" if "?" in path else "?" }}{{ {"style": "flat", "labelColor": "282D35", "logoColor": "white", "label": label, "logo": icon}|urlencode }}{{ "&color=" ~ tone if tone else "" }}
+   :alt: {{ alt }}
+   :target: {{ target }}
+{%- endmacro %}
+{% set pypi_blue = "23679C" %}
+{% set conda_green = "286A50" %}
+{% set package_url = "https://pypi.org/project/" ~ slug ~ "/" %}
 {% if pypi %}
-.. |mps-python| image:: https://img.shields.io/pypi/pyversions/{{ slug }}.svg
-   :alt: Supported Python versions
-   :target: https://pypi.org/project/{{ slug }}/
+{{ button("python", "pypi/pyversions/" ~ slug ~ ".svg", "Python", "python", "Supported Python versions", package_url) }}
 
-.. |mps-pypi| image:: https://img.shields.io/pypi/v/{{ slug }}.svg
-   :alt: PyPI version
-   :target: https://pypi.org/project/{{ slug }}/
+{{ button("pypi", "pypi/v/" ~ slug ~ ".svg", "PyPI", "pypi", "PyPI version", package_url, tone=pypi_blue) }}
 
-.. |mps-downloads| image:: https://img.shields.io/pypi/dm/{{ slug }}.svg
-   :alt: Monthly PyPI downloads
-   :target: https://pypistats.org/packages/{{ slug }}
+{{ button("downloads", "pypi/dm/" ~ slug ~ ".svg", "PyPI stats", "simpleanalytics", "Monthly PyPI downloads", "https://pypistats.org/packages/" ~ slug, tone=pypi_blue) }}
+
+{% set release_feed = "https://pypi.org/rss/project/" ~ slug ~ "/releases.xml" %}
+{{ button("pypi-release", "badge/dynamic/xml?" ~ {"url": release_feed, "query": "substring(/rss/channel/item[1]/pubDate, 6, 11)"}|urlencode, "PyPI release", "pypi", "Latest PyPI release date", package_url ~ "#history", tone=pypi_blue) }}
 {% endif %}
 {% if demo %}
 
-.. |mps-demo| image:: https://img.shields.io/badge/Launch-{{ name|replace('-', '--')|replace('_', '__') }}-2672d6.svg
-   :alt: Launch {{ name }}
-   :target: {{ demo }}
+{{ button("demo", "badge/Launch-" ~ name|replace("-", "--")|replace("_", "__") ~ "-282D35", "Launch", "rocket", "Launch " ~ name, demo) }}
 {% endif %}
 {% if documentation %}
 
-.. |mps-docs| image:: {{ "https://github.com/" ~ repository ~ "/actions/workflows/deploy_documentation.yml/badge.svg" if docs_workflow else "https://img.shields.io/badge/docs-read-blue.svg" }}
-   :alt: Documentation
-   :target: {{ documentation }}
+{{ button("docs", "github/actions/workflow/status/" ~ repository ~ "/deploy_documentation.yml" if docs_workflow else "badge/Docs-read-282D35", "Docs", "readthedocs", "Documentation", documentation, tone=none if docs_workflow else "505E70") }}
 {% endif %}
 {% if test_workflow %}
 
-.. |mps-ci| image:: https://github.com/{{ repository }}/actions/workflows/{{ test_workflow }}/badge.svg
-   :alt: Tests
-   :target: https://github.com/{{ repository }}/actions/workflows/{{ test_workflow }}
+{{ button("ci", "github/actions/workflow/status/" ~ repository ~ "/" ~ test_workflow, "Tests", "githubactions", "Tests", "https://github.com/" ~ repository ~ "/actions/workflows/" ~ test_workflow, tone=none) }}
 {% endif %}
 {% if coverage %}
 
-.. |mps-coverage| image:: https://raw.githubusercontent.com/{{ repository }}/python-coverage-comment-action-data/badge.svg
-   :alt: Test coverage
-   :target: https://htmlpreview.github.io/?https://github.com/{{ repository }}/blob/python-coverage-comment-action-data/htmlcov/index.html
+{% set coverage_base = "https://raw.githubusercontent.com/" ~ repository ~ "/python-coverage-comment-action-data/" %}
+{% set svg_value = "(//*[local-name()='text'])[last()]/text()" %}
+{{ button("coverage", "badge/dynamic/xml?" ~ {"url": coverage_base ~ "badge.svg", "query": svg_value}|urlencode, "Coverage", "codecov", "Test coverage", "https://htmlpreview.github.io/?https://github.com/" ~ repository ~ "/blob/python-coverage-comment-action-data/htmlcov/index.html") }}
 {% endif %}
 {% if conda %}
 
-.. |mps-conda| image:: https://anaconda.org/martinpdes/{{ conda }}/badges/version.svg
-   :alt: Anaconda version
-   :target: https://anaconda.org/martinpdes/{{ conda }}
+{% set channel = "martinpdes/" ~ conda %}
+{% set conda_url = "https://anaconda.org/" ~ channel %}
+{{ button("conda", "conda/vn/" ~ channel, "Conda", "anaconda", "Conda version", conda_url, tone=conda_green) }}
 
-.. |mps-conda-downloads| image:: https://anaconda.org/martinpdes/{{ conda }}/badges/downloads.svg
-   :alt: Anaconda downloads
-   :target: https://anaconda.org/martinpdes/{{ conda }}
+{{ button("conda-downloads", "conda/dn/" ~ channel, "Conda total", "simpleanalytics", "Total Conda downloads", conda_url, tone=conda_green) }}
 
-.. |mps-conda-release| image:: https://anaconda.org/martinpdes/{{ conda }}/badges/latest_release_relative_date.svg
-   :alt: Latest Anaconda release
-   :target: https://anaconda.org/martinpdes/{{ conda }}
+{{ button("conda-release", "badge/dynamic/xml?" ~ {"url": conda_url ~ "/badges/latest_release_relative_date.svg", "query": "(//*[local-name()='text'])[last()]/text()"}|urlencode, "Conda release", "anaconda", "Latest Conda release", conda_url, tone=conda_green) }}
 {% endif %}
 {% if zenodo_doi %}
 
-.. |mps-zenodo| image:: https://zenodo.org/badge/DOI/{{ zenodo_doi }}.svg
-   :alt: Cite {{ name }} on Zenodo
-   :target: https://doi.org/{{ zenodo_doi }}
+{{ button("zenodo", "badge/DOI-" ~ (zenodo_doi|replace("/", "%2F")) ~ "-282D35", "DOI", "zenodo", "Cite " ~ name ~ " on Zenodo", "https://doi.org/" ~ zenodo_doi) }}
 {% endif %}
