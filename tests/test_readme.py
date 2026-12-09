@@ -23,14 +23,14 @@ def test_minimal_generation_and_check(project, monkeypatch):
     assert main(["readme", "--check"]) == 1
     assert not output.exists()
     assert main(["readme"]) == 0
-    expected = b"ScatterPy\n=========\n\nModel light.\n\n|mps-python|\n\nOur *model*.\n\nInstallation\n------------\n\n|mps-pypi| |mps-downloads| |mps-pypi-release|\n\n.. code-block:: console\n\n   $ python -m pip install ScatterPy\n"
+    expected = b"ScatterPy\n=========\n\nModel light.\n\n|mps-pypi| |mps-downloads| |mps-pypi-release|\n\nOur *model*.\n\n|mps-python|\n\nInstallation\n------------\n\n.. code-block:: bash\n\n   python -m pip install ScatterPy\n"
     rendered = output.read_bytes()
     body, definitions = rendered.split(b"\n.. |mps-python| image::", 1)
     assert body == expected
     assert b"|mps-demo|" not in rendered
     assert b"https://img.shields.io/pypi/pyversions/scatterpy.svg" in definitions
-    assert b"https://img.shields.io/pypi/dm/scatterpy.svg" in definitions
-    for badge, accent in (("pypi/v/", "23679C"), ("pypi/dm/", "23679C")):
+    assert b"pepy.tech%2Fbadge%2Fscatterpy" in definitions
+    for badge, accent in (("pypi/v/", "23679C"), ("pepy.tech%2Fbadge", "23679C")):
         image = next(line for line in rendered.decode().splitlines() if badge in line)
         assert "labelColor=282D35" in image and f"&color={accent}" in image
     modified = output.stat().st_mtime_ns
@@ -77,11 +77,15 @@ sections:
 
 Model light.
 
-|mps-demo| |mps-python|
+|mps-pypi| |mps-downloads| |mps-pypi-release|
+
+|mps-demo|
 
 A *model*.
 
 Two paragraphs.
+
+|mps-python|
 
 .. figure:: figure.png
 
@@ -92,11 +96,9 @@ Two paragraphs.
 Installation
 ------------
 
-|mps-pypi| |mps-downloads| |mps-pypi-release|
+.. code-block:: bash
 
-.. code-block:: console
-
-   $ python -m pip install ScatterPy
+   python -m pip install ScatterPy
 
 Quick start
 -----------
@@ -126,6 +128,11 @@ An archive.
         ("[]", "readme.yml"),
         ("{}", "introduction"),
         ("introduction: 12", "introduction"),
+        ("introduction: Test\nshow_description: 1", "show_description"),
+        ("introduction: Test\nlogo_width: true", "logo_width"),
+        ("introduction: Test\nlogo_width: 0", "logo_width"),
+        ("introduction: Test\nlinks: []", "links"),
+        ("introduction: Test\nlinks: {Guide: local}", "links.Guide"),
         ("introduction: Test\nother: 1", "other"),
         ("introduction: Test\nfigure: {file: fig.png}", "file"),
         ("introduction: Test\nfigure: {}", "figure.path"),
@@ -210,10 +217,17 @@ def test_conventional_branding(project, filename):
     for line in output.splitlines():
         if line.startswith(".. |mps-conda"):
             assert "&color=286A50" in line
+    badge_definitions = output.split("\n.. |mps-")[1:]
+    assert badge_definitions and all("   :height: 22px" in badge.splitlines() for badge in badge_definitions)
+    for left, right in (("pypi", "conda"), ("downloads", "conda-downloads"), ("pypi-release", "conda-release")):
+        widths = [output.split(f".. |mps-{badge}| image::", 1)[1].splitlines()[1] for badge in (left, right)]
+        assert widths[0].startswith("   :width: ") and widths[0] == widths[1]
+    assert output.count("label=Total+downloads&") == 2
+    assert "latest_release_date.svg" in output
     assert "Requires Python ``>=3.11,<3.15``" in output
-    assert "$ conda install -c martinpdes scatter-conda" in output
-    assert "$ git clone https://github.com/MartinPdeS/other.git\n   $ cd other\n" in output
-    assert "$ python -m pip install -e ." in output
+    assert "conda install -c martinpdes scatter-conda" in output
+    assert "git clone https://github.com/MartinPdeS/other.git\n   cd other\n" in output
+    assert "python -m pip install -e ." in output
     (project / "brand.svg").touch()
     with (project / "readme.yml").open("a") as stream:
         stream.write("logo: brand.svg\n")
@@ -232,7 +246,7 @@ def test_templated_conda_name_is_not_guessed(project):
     assert main(["--root", str(project), "readme"]) == 0
     output = (project / "README.rst").read_text()
     assert "conda install" not in output and "|mps-conda|" not in output
-    assert "$ cd checkout" in output
+    assert "cd checkout" in output
 
 
 def test_custom_documentation_takes_precedence(project):
@@ -427,3 +441,21 @@ def test_root_conda_recipe_and_unpublished_channel(project):
         stream.write("conda: false\n")
     assert main(args) == 0
     assert "anaconda.org" not in (project / "README.rst").read_text()
+
+
+def test_header_links_and_quickstart_excerpt(project):
+    """Render a gallery example and keep reader and contributor instructions distinct."""
+    (project / "logo.png").touch()
+    (project / "CONTRIBUTING.md").touch()
+    (project / "readme.yml").write_text("introduction: Find events.\nshow_description: false\nlogo: logo.png\nlogo_width: 420\nlinks: {Guide: 'https://docs.example.org/'}\nquickstart: sample.py\n")
+    (project / "sample.py").write_text('"""Measure peaks\n=============\n\nFind events above threshold.\n"""\n\nprint("peak")\n')
+    with (project / "pyproject.toml").open("a") as stream:
+        stream.write('[project.urls]\nRepository="https://github.com/example/project"\nDocumentation="https://docs.example.org/"\n')
+    assert main(["--root", str(project), "readme"]) == 0
+    text = (project / "README.rst").read_text()
+    assert "Model light." not in text
+    assert ":width: 420px" in text and "`Guide <https://docs.example.org/>`__" in text
+    assert "Documentation\n-------------" not in text
+    assert 'Find events above threshold.\n\n.. code-block:: python\n\n   print("peak")' in text
+    assert "/blob/HEAD/sample.py" in text
+    assert text.index("python -m pip install ScatterPy") < text.index("Quick start") < text.index("Contributing") < text.index("git clone")

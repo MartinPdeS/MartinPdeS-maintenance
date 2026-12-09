@@ -1,6 +1,7 @@
 """Generate a consumer README from repository-owned scientific content."""
 
-import json  # noqa: I001 -- repository convention keeps imports contiguous
+import ast  # noqa: I001 -- repository convention keeps imports contiguous
+import json
 import re
 import tokenize
 from importlib.resources import files
@@ -129,6 +130,28 @@ def _figure(*, root: Path, value, field: str) -> dict:
     return {"path": Path(settings["path"]).as_posix(), "caption": caption}
 
 
+def _quickstart_excerpt(*, source: str) -> tuple[str, str | None]:
+    """Separate a standalone module docstring from a displayable Python example."""
+    try:
+        module = ast.parse(source)
+    except SyntaxError:
+        # A snippet can target a newer Python grammar than the generator.
+        return source, None
+    description = ast.get_docstring(module)
+    if not description or len(module.body) < 2:
+        return source, None
+    docstring = module.body[0]
+    lines = source.splitlines(keepends=True)
+    if lines[docstring.end_lineno - 1].encode()[docstring.end_col_offset :].strip():
+        return source, None
+    paragraphs = description.splitlines()
+    if len(paragraphs) > 1 and re.fullmatch(r"([=~^-])\1{2,}", paragraphs[1].strip()):
+        description = "\n".join(paragraphs[2:]).strip() or paragraphs[0]
+    summary = re.split(r"\n\s*\n", description, maxsplit=1)[0]
+    excerpt = "".join(lines[: docstring.lineno - 1]) + "".join(lines[docstring.end_lineno :]).lstrip("\n")
+    return excerpt, summary
+
+
 def update_readme(*, root: Path, check: bool) -> None:
     """Render the shared template after validating all inputs.
 
@@ -168,6 +191,9 @@ def update_readme(*, root: Path, check: bool) -> None:
         allowed={
             "introduction",
             "logo",
+            "logo_width",
+            "show_description",
+            "links",
             "demo",
             "figure",
             "quickstart",
@@ -193,6 +219,23 @@ def update_readme(*, root: Path, check: bool) -> None:
     if logo:
         _file(root=root, value=logo, field="logo")
         logo = Path(logo).as_posix()
+
+    show_description = config.get("show_description", True)
+    if not isinstance(show_description, bool):
+        raise ReadmeError("show_description must be a boolean")
+    logo_width = config.get("logo_width")
+    if "logo_width" in config and (type(logo_width) is not int or logo_width < 1):
+        raise ReadmeError("logo_width must be a positive integer in pixels")
+    links = config.get("links", {})
+    if not isinstance(links, dict):
+        raise ReadmeError("links must map link labels to HTTP(S) URLs")
+    resource_links = []
+    for label, url in links.items():
+        label = _text(value=label, field="links label", single_line=True)
+        url = _text(value=url, field=f"links.{label}", single_line=True)
+        if not re.fullmatch(r"https?://[^/\s<>`]+(?:/[^\s<>`]*)?", url):
+            raise ReadmeError(f"links.{label} must be an HTTP(S) URL")
+        resource_links.append({"label": re.sub(r"([\\`*_<>|])", r"\\\1", label), "url": url})
 
     urls = project.get("urls", {})
     if not isinstance(urls, dict):
@@ -263,14 +306,16 @@ def update_readme(*, root: Path, check: bool) -> None:
                 source = stream.read().removesuffix("\n")
         except (SyntaxError, UnicodeError) as error:
             raise ReadmeError(f"{field}: cannot decode {example}: {error}") from error
+        source, summary = _quickstart_excerpt(source=source)
         quickstart = {
             "source": source,
+            "path": example.relative_to(root).as_posix(),
             "title": _text(
                 value=settings.get("title", "Quick start"),
                 field="quickstart.title",
                 single_line=True,
             ),
-            "description": _text(value=settings["description"], field="quickstart.description") if "description" in settings else None,
+            "description": _text(value=settings["description"], field="quickstart.description") if "description" in settings else summary,
             "figure": _figure(root=root, value=settings["figure"], field="quickstart.figure") if "figure" in settings else None,
         }
 
@@ -322,6 +367,8 @@ def update_readme(*, root: Path, check: bool) -> None:
         .render(
             name=name,
             logo=logo,
+            logo_width=logo_width,
+            resource_links=resource_links,
             repository=repository,
             documentation=documentation,
             section_titles=section_titles,
@@ -339,7 +386,7 @@ def update_readme(*, root: Path, check: bool) -> None:
             conda=_conda_package(root=root, repository=repository) if conda else None,
             python_requirement=python_requirement,
             slug=re.sub(r"[-_.]+", "-", name).lower(),
-            description=description,
+            description=description if show_description else None,
             introduction=introduction,
             demo=demo,
             figure=figure,

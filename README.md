@@ -119,6 +119,12 @@ introduction: |
   Explain the scientific problem this package solves.
 
   Describe what the reader will reproduce in the example below.
+# Optional. Logos use the full content width by default.
+logo_width: 420  # pixels
+show_description: false  # omit the metadata tagline when the logo already contains one
+links:
+  Usage guide: https://example.org/usage
+  Documentation: https://example.org/docs
 demo: https://example.org/demo
 figure:
   path: docs/images/scattering-efficiency.png
@@ -136,9 +142,8 @@ A custom Installation section can supply project-specific build instructions.
 
 Graphite labels anchor each button. Blue values identify PyPI and forest green values identify Conda.
 Python support and coverage use slate.
-Workflow buttons use the status color supplied by Shields. The header shows documentation and Python support.
-Installation groups the available registries into adjacent rows of version, downloads,
-and latest release. PyPI shows monthly downloads and Conda shows total downloads.
+Workflow buttons use the status color supplied by Shields. The header starts with one row per available registry showing its version, total downloads,
+and latest release date. Documentation and Python support appear after the introduction. All badges are 22 pixels tall, and corresponding registry badges use matching widths.
 Test and coverage buttons appear under Contributing, or under Project checks
 when the project has no contributing section. Citation holds the DOI button.
 Logo discovery tries `<project name>/assets/logo/logo_light.svg`,
@@ -148,8 +153,10 @@ that order. Set `logo: path/to/brand.svg` to override discovery. The optional
 
 For GitHub repositories, the logo and figures use raw image URLs on the default
 branch so they also display on PyPI. Commit the referenced images to that branch. Both the documentation badge and the Documentation section use
-`[project.urls].Documentation`. The section follows the quick start. An explicit
+`[project.urls].Documentation`. The section follows the quick start and is omitted when the header links already include the documentation URL. An explicit
 Documentation section in `readme.yml` takes precedence and keeps its position.
+An example’s opening module docstring supplies the quick-start description unless explicitly configured. The generator skips a gallery title and uses the first prose paragraph.
+
 The Contact section lists `[project].maintainers`, falling back to `authors`.
 Names with an email address link directly to an email draft. An optional
 `[project.urls].Contact` adds a contact page. With no contact metadata the
@@ -158,7 +165,7 @@ section is omitted. A custom Contact section keeps its content and position.
 The Contributing section links to the first `CONTRIBUTING.md` or
 `CONTRIBUTING.rst` found in the repository root, `.github/`, or `docs/`, in
 that order. GitHub projects get a link to the guide on their default branch.
-A custom Contributing section takes precedence. Without a guide or custom
+A custom Contributing section takes precedence. When a contributing guide and a registry installation are available, the generated Contributing section includes the editable checkout commands. Source-only projects keep those commands under Installation. Without a guide or custom
 section, the heading is omitted.
 
 The Citation section uses the first recognized Zenodo record URL or DOI from

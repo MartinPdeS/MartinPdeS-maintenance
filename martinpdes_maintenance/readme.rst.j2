@@ -1,3 +1,12 @@
+{% macro editable_install() -%}
+For an editable source installation:
+
+.. code-block:: bash
+
+   git clone https://github.com/{{ repository }}.git
+   cd {{ repository.split('/')[-1] }}
+   python -m pip install -e .
+{%- endmacro %}
 {% macro image_url(path) -%}
 {{ "https://raw.githubusercontent.com/" ~ repository ~ "/HEAD/" if repository else "" }}{{ path|urlencode if repository else path }}
 {%- endmacro %}
@@ -13,19 +22,34 @@
 {% if logo %}
 .. image:: {{ image_url(logo) }}
    :alt: {{ name }} logo
-   :width: 100%
+   :width: {{ (logo_width|string ~ "px") if logo_width else "100%" }}
 
 {% endif %}
+{% if description %}
 {{ description }}
 
-{% set primary = ["|mps-demo|" if demo else "", "|mps-docs|" if documentation else "", "|mps-python|" if pypi else ""]|select|join(" ") %}
-{% set installation = ["|mps-pypi| |mps-downloads| |mps-pypi-release|" if pypi else "", "|mps-conda| |mps-conda-downloads| |mps-conda-release|" if conda else ""]|select|join("\n\n") %}
+{% endif %}
+{% set reference_badges = ["|mps-docs|" if documentation else "", "|mps-python|" if pypi else ""]|select|join(" ") %}
+{% set registry_rows = ["|mps-pypi| |mps-downloads| |mps-pypi-release|" if pypi else "", "|mps-conda| |mps-conda-downloads| |mps-conda-release|" if conda else ""]|select|join("\n\n") %}
 {% set checks = ["|mps-ci|" if test_workflow else "", "|mps-coverage|" if coverage else ""]|select|join(" ") %}
-{% if primary %}
-{{ primary }}
+{% if registry_rows %}
+{{ registry_rows }}
+
+{% endif %}
+{% if demo %}
+|mps-demo|
 
 {% endif %}
 {{ introduction }}
+{% if resource_links %}
+
+{% for link in resource_links %}`{{ link.label }} <{{ link.url }}>`__{{ " · " if not loop.last }}{% endfor %}
+
+{% endif %}
+{% if reference_badges %}
+
+{{ reference_badges }}
+{% endif %}
 {% if figure %}
 
 {{ render_figure(figure) }}
@@ -34,37 +58,29 @@
 {% if "installation" not in section_titles %}
 Installation
 ------------
-{% if installation %}
-
-{{ installation }}
-{% endif %}
 {% if python_requirement %}
 
 Requires Python ``{{ python_requirement }}``.
 {% endif %}
 
 {% if pypi %}
-.. code-block:: console
+{% if conda %}**PyPI**
 
-   $ python -m pip install {{ name }}
+{% endif %}.. code-block:: bash
+
+   python -m pip install {{ name }}
 {% endif %}
 {% if conda %}
 
-Install from the ``martinpdes`` Conda channel:
+**Conda · martinpdes channel**
 
-.. code-block:: console
+.. code-block:: bash
 
-   $ conda install -c martinpdes {{ conda }}
+   conda install -c martinpdes {{ conda }}
 {% endif %}
-{% if repository %}
+{% if repository and (not contributing_guide or not (pypi or conda)) %}
 
-For an editable source installation:
-
-.. code-block:: console
-
-   $ git clone https://github.com/{{ repository }}.git
-   $ cd {{ repository.split('/')[-1] }}
-   $ python -m pip install -e .
+{{ editable_install() }}
 {% endif %}
 {% endif %}
 {% if quickstart is not none %}
@@ -83,8 +99,12 @@ For an editable source installation:
 
 {{ render_figure(quickstart.figure) }}
 {% endif %}
+{% if repository %}
+
+`View the example source <https://github.com/{{ repository }}/blob/HEAD/{{ quickstart.path|urlencode }}>`__.
 {% endif %}
-{% if documentation and "documentation" not in section_titles %}
+{% endif %}
+{% if documentation and documentation not in resource_links|map(attribute="url") and "documentation" not in section_titles %}
 
 Documentation
 -------------
@@ -97,10 +117,7 @@ examples and look up the inputs and return values of individual functions.
 {{ section.title }}
 {{ "-" * section.title|length }}
 
-{% if section.title.strip().lower() == "installation" and installation %}
-{{ installation }}
-
-{% elif section.title.strip().lower() == "contributing" and checks %}
+{% if section.title.strip().lower() == "contributing" and checks %}
 {{ checks }}
 
 {% endif %}
@@ -113,8 +130,8 @@ Citation
 
 |mps-zenodo|
 
-Cite {{ name }} using DOI `{{ zenodo_doi }} <https://doi.org/{{ zenodo_doi }}>`__.
-The Zenodo record provides the citation in BibTeX and other formats.
+To cite {{ name }}, use DOI `{{ zenodo_doi }} <https://doi.org/{{ zenodo_doi }}>`__.
+Download the BibTeX citation from the linked Zenodo record.
 {% endif %}
 {% if contributing_guide %}
 
@@ -125,8 +142,11 @@ Contributing
 {{ checks }}
 
 {% endif %}
-Bug reports, worked examples, and documentation corrections are welcome.
-To set up a development checkout and run the tests, follow the `contributing guide <{{ "https://github.com/" ~ repository ~ "/blob/HEAD/" if repository else "" }}{{ contributing_guide }}>`__.
+{% if repository and (pypi or conda) and "installation" not in section_titles %}
+{{ editable_install() }}
+
+{% endif %}
+For development setup, tests, and pull requests, see the `contributing guide <{{ "https://github.com/" ~ repository ~ "/blob/HEAD/" if repository else "" }}{{ contributing_guide }}>`__.
 {% endif %}
 {% if checks and not contributing_guide and "contributing" not in section_titles %}
 
@@ -162,7 +182,7 @@ License
 {{ name }} is licensed under `{{ license_label }} <{{ license_url }}>`__.
 {% else %}
 
-See the `{{ name }} license <{{ license_url }}>`__ for terms of use.
+Read the `{{ name }} license <{{ license_url }}>`__.
 {% endif %}
 {% elif license_label %}
 
@@ -174,23 +194,26 @@ See the `{{ name }} license <{{ license_url }}>`__ for terms of use.
 {% endif %}
 
 {% endif %}
-{% macro button(id, path, label, icon, alt, target, tone="505E70") -%}
+{% macro button(id, path, label, icon, alt, target, tone="505E70", width=none) -%}
 .. |mps-{{ id }}| image:: https://img.shields.io/{{ path }}{{ "&" if "?" in path else "?" }}{{ {"style": "flat", "labelColor": "282D35", "logoColor": "white", "label": label, "logo": icon}|urlencode }}{{ "&color=" ~ tone if tone else "" }}
+{% if width %}   :width: {{ width }}px
+{% endif %}   :height: 22px
    :alt: {{ alt }}
    :target: {{ target }}
 {%- endmacro %}
 {% set pypi_blue = "23679C" %}
 {% set conda_green = "286A50" %}
+{% set svg_value = "(//*[local-name()='text'])[last()]/text()" %}
 {% set package_url = "https://pypi.org/project/" ~ slug ~ "/" %}
 {% if pypi %}
 {{ button("python", "pypi/pyversions/" ~ slug ~ ".svg", "Python", "python", "Supported Python versions", package_url) }}
 
-{{ button("pypi", "pypi/v/" ~ slug ~ ".svg", "PyPI", "pypi", "PyPI version", package_url, tone=pypi_blue) }}
+{{ button("pypi", "pypi/v/" ~ slug ~ ".svg", "PyPI", "pypi", "PyPI version", package_url, tone=pypi_blue, width=110) }}
 
-{{ button("downloads", "pypi/dm/" ~ slug ~ ".svg", "PyPI stats", "simpleanalytics", "Monthly PyPI downloads", "https://pypistats.org/packages/" ~ slug, tone=pypi_blue) }}
+{{ button("downloads", "badge/dynamic/xml?" ~ {"url": "https://pepy.tech/badge/" ~ slug, "query": svg_value}|urlencode, "Total downloads", "simpleanalytics", "Total PyPI downloads", "https://pepy.tech/projects/" ~ slug, tone=pypi_blue, width=165) }}
 
 {% set release_feed = "https://pypi.org/rss/project/" ~ slug ~ "/releases.xml" %}
-{{ button("pypi-release", "badge/dynamic/xml?" ~ {"url": release_feed, "query": "substring(/rss/channel/item[1]/pubDate, 6, 11)"}|urlencode, "PyPI release", "pypi", "Latest PyPI release date", package_url ~ "#history", tone=pypi_blue) }}
+{{ button("pypi-release", "badge/dynamic/xml?" ~ {"url": release_feed, "query": "substring(/rss/channel/item[1]/pubDate, 6, 11)"}|urlencode, "Released", "pypi", "Latest PyPI release date", package_url ~ "#history", tone=pypi_blue, width=167) }}
 {% endif %}
 {% if demo %}
 
@@ -207,18 +230,17 @@ See the `{{ name }} license <{{ license_url }}>`__ for terms of use.
 {% if coverage %}
 
 {% set coverage_base = "https://raw.githubusercontent.com/" ~ repository ~ "/python-coverage-comment-action-data/" %}
-{% set svg_value = "(//*[local-name()='text'])[last()]/text()" %}
 {{ button("coverage", "badge/dynamic/xml?" ~ {"url": coverage_base ~ "badge.svg", "query": svg_value}|urlencode, "Coverage", "codecov", "Test coverage", "https://htmlpreview.github.io/?https://github.com/" ~ repository ~ "/blob/python-coverage-comment-action-data/htmlcov/index.html") }}
 {% endif %}
 {% if conda %}
 
 {% set channel = "martinpdes/" ~ conda %}
 {% set conda_url = "https://anaconda.org/" ~ channel %}
-{{ button("conda", "conda/vn/" ~ channel, "Conda", "anaconda", "Conda version", conda_url, tone=conda_green) }}
+{{ button("conda", "conda/vn/" ~ channel, "Conda", "anaconda", "Conda version", conda_url, tone=conda_green, width=110) }}
 
-{{ button("conda-downloads", "conda/dn/" ~ channel, "Conda total", "simpleanalytics", "Total Conda downloads", conda_url, tone=conda_green) }}
+{{ button("conda-downloads", "conda/dn/" ~ channel, "Total downloads", "simpleanalytics", "Total Conda downloads", conda_url, tone=conda_green, width=165) }}
 
-{{ button("conda-release", "badge/dynamic/xml?" ~ {"url": conda_url ~ "/badges/latest_release_relative_date.svg", "query": "(//*[local-name()='text'])[last()]/text()"}|urlencode, "Conda release", "anaconda", "Latest Conda release", conda_url, tone=conda_green) }}
+{{ button("conda-release", "badge/dynamic/xml?" ~ {"url": conda_url ~ "/badges/latest_release_date.svg", "query": "(//*[local-name()='text'])[last()]/text()"}|urlencode, "Released", "anaconda", "Latest Conda release date", conda_url, tone=conda_green, width=167) }}
 {% endif %}
 {% if zenodo_doi %}
 
