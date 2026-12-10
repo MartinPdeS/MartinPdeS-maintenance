@@ -1,0 +1,11 @@
+name: Documentation
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  documentation:
+    uses: MartinPdeS/MPSActions/.github/workflows/build_documentation.yml@v2
+    with:
+      python-version: "3.11"
+      package-name: "<< package >>"

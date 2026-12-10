@@ -144,6 +144,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
     commands = parser.add_subparsers(dest="command", required=True)
+    init = commands.add_parser("init", help="Create a local scientific Python package repository")
+    init.add_argument("name", help="Distribution name and new directory name")
+    init.add_argument("--package", help="Override the Python import name")
+    init.add_argument("--owner", default="MartinPdeS", help="GitHub owner for generated links")
+    init.add_argument("--author", default="Martin Poinsinet de Sivry-Houle")
+    init.add_argument("--description", help="One-line package description")
     commands.add_parser("next").add_argument("kind", choices=["major", "minor", "patch"])
     doctor = commands.add_parser("doctor", help="Inspect repository maintenance conventions without changes")
     doctor.add_argument("--json", action="store_true", dest="json_output")
@@ -158,6 +164,24 @@ def main(argv=None):
     tag.add_argument("--date", default=date.today().isoformat())
     args = parser.parse_args(argv)
     root = args.root.resolve()
+    if args.command == "init":
+        from .scaffold import initialize_repository
+
+        try:
+            destination = initialize_repository(
+                parent=root,
+                name=args.name,
+                package=args.package,
+                owner=args.owner,
+                author=args.author,
+                description=args.description,
+            )
+        except (ValueError, OSError, subprocess.CalledProcessError) as error:
+            detail = (error.stderr or "").strip() if isinstance(error, subprocess.CalledProcessError) else ""
+            print(f"Repository initialization failed: {detail or error}", file=sys.stderr)
+            return 1
+        print(f"Initialized {destination}")
+        return 0
     try:
         if Path(git(root, "rev-parse", "--show-toplevel")).resolve() != root:
             raise ValueError("--root must be the Git repository root")

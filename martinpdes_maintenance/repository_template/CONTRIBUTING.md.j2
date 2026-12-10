@@ -1,0 +1,17 @@
+# Contributing to << name >>
+
+Use your development Python environment to run the following commands.
+
+```sh
+python -m pip install -e ".[dev,documentation]"
+make check PYTHON=python
+make docs PYTHON=python
+```
+
+Update `readme.yml` to change the project README, then run `make readme`.
+Run `make release-check` to verify version metadata.
+
+`make tag VERSION=vX.Y.Z` creates a local release commit and annotated tag.
+Configure the `PYPI_API_TOKEN` and `ANACONDA_API_TOKEN` repository secrets and
+enable GitHub Pages before using `make release patch`, `minor`, or `major`.
+The release command pushes the release commit and tag.

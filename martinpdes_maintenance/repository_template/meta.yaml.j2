@@ -1,0 +1,29 @@
+package:
+  name: "<< conda_name >>"
+  version: "<< version >>"
+
+source:
+  path: ..
+
+build:
+  number: 0
+  noarch: python
+  script: {{ PYTHON }} -m pip install . --no-deps --no-build-isolation
+
+requirements:
+  host:
+    - python >=3.10
+    - pip
+    - setuptools >=77
+  run:
+    - python >=3.10
+
+test:
+  imports:
+    - "<< package >>"
+
+about:
+  home: https://github.com/<< owner >>/<< name >>
+  license: MIT
+  license_file: LICENSE
+  summary: << description | tojson >>

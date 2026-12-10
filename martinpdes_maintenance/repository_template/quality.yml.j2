@@ -1,0 +1,11 @@
+name: Quality
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    uses: MartinPdeS/MPSActions/.github/workflows/run_quality.yml@v2
+    with:
+      install-command: python -m pip install -e ".[dev]"
+      quality-command: make quality PYTHON=python

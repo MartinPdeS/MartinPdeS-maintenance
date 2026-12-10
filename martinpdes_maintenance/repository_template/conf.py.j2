@@ -1,0 +1,21 @@
+"""Documentation settings for << name >>."""
+
+from pathlib import Path
+from martinpdes_docs import configure
+
+settings = configure(
+    project="<< name >>",
+    package="<< package >>",
+    author=<< author | tojson >>,
+    repository="<< owner >>/<< name >>",
+    logo="",
+    favicon="",
+    include_gallery=False,
+    html_theme_options={"check_switcher": False},
+)
+
+# A new repository has no custom static assets yet.
+if not Path(__file__).with_name("_static").is_dir():
+    settings["html_static_path"] = [path for path in settings["html_static_path"] if path != "_static"]
+
+globals().update(settings)

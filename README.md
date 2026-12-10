@@ -13,6 +13,30 @@ python -m pip install -e ".[dev]"
 
 This is a release-development dependency, never a consumer runtime dependency.
 
+## Start a new repository
+
+Choose an existing parent directory and a distribution name.
+
+```sh
+mps-maintenance --root ~/Desktop/GitRepositories init NewProject \
+  --description "A scientific Python package for my project."
+```
+
+This creates `NewProject/` with a setuptools package, a smoke test, Ruff and
+pytest settings, a generated README, shared Sphinx configuration, and Makefile
+commands for local checks and releases. It includes a Conda recipe and MPSActions
+workflows for tests, quality, documentation, and tag-triggered PyPI and Anaconda
+releases. The initial version is `0.1.0` and Git starts on `master`.
+
+`--package` overrides the import name. By default, hyphens and dots in the
+distribution name become underscores. Use `--owner` and `--author` to override the
+MartinPdeS defaults. `--root` defaults to the current directory and is the parent
+directory for this command. An existing destination is rejected.
+
+The new repository is local and starts with an empty Git history. See its
+`CONTRIBUTING.md` for editable installation and the registry secrets required
+when you connect the repository to GitHub.
+
 ## Shared development tools
 
 Use `dev` for a development environment. It includes Flake8, Ruff, mypy,

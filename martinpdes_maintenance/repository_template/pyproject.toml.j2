@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "<< name >>"
+version = "<< version >>"
+description = << description | tojson >>
+readme = "README.rst"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = << author | tojson >> }]
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/<< owner >>/<< name >>"
+Documentation = "https://<< owner | lower >>.github.io/<< name >>/"
+
+[project.optional-dependencies]
+testing = ["martinpdes-maintenance[testing]"]
+documentation = ["MartinPdeS-docs"]
+dev = ["martinpdes-maintenance[dev]"]
+
+[dependency-groups]
+readme = ["martinpdes-maintenance"]
+
+[tool.setuptools.packages.find]
+include = ["<< package >>", "<< package >>.*"]
+
+[tool.mps-maintenance]
+version-file = "<< package >>/_version.py"
+version-method = "literal"
+conda-recipe = "conda.recipe/meta.yaml"
